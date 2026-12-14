@@ -1,0 +1,6 @@
+# Phase 3 agentic workflow dependencies.
+# Install only after confirming the active Python environment and versions.
+langgraph>=0.2,<2.0
+chromadb>=0.5,<2.0
+sentence-transformers>=3.0,<6.0
+openai>=1.30,<3.0

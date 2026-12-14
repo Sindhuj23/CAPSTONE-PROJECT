@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+message: "If you use this software or its associated research outputs, please cite the repository using the metadata below."
+
+title: "Generalizable Ensemble Deep Learning for Dermoscopic Skin-Lesion Classification: Internal Evaluation on HAM10000 and External Evaluation on ISIC 2019"
+
+authors:
+  - family-names: "Saykat"
+    given-names: "Md Naim Hassan"
+    affiliation: "Department of Computer Science, Université Paris-Saclay"
+    email: "mdnaimhassansaykat@gmail.com"
+    orcid: "https://orcid.org/0009-0007-5270-3970"
+
+abstract: >
+  Reproducible evaluation framework for seven-class dermoscopic skin-lesion
+  classification. Seven archived HAM10000-trained models (a custom CNN,
+  ResNet-50, DenseNet-121, EfficientNet-B3, ConvNeXt-Tiny, MobileNetV3-Large,
+  and ViT-B/16) and their equal-weight probability ensemble are evaluated on a
+  standardized 2,003-image HAM10000 cohort and on ISIC 2019. Because ISIC 2019
+  contains the HAM10000 images, external results are also reported on the
+  15,320 ISIC 2019 images that no model saw during training. The repository
+  provides the evaluation code with the audited preprocessing and class
+  ordering of each checkpoint, statistical comparisons, calibration analysis
+  with post-hoc temperature scaling, computational-cost measurements,
+  qualitative Grad-CAM attribution, and curated result tables and figures.
+
+repository-code: "https://github.com/md-naim-hassan-saykat/skin-lesion-classification-ensemble-ham10000"
+
+doi: "10.5281/zenodo.17390952"
+license: "MIT"
+version: "2.1.0"
+date-released: 2026-10-06
+
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.17390952"
+    description: "Concept DOI for all archived versions (resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.23187641"
+    description: "Zenodo archive version 2.1.0 (model checkpoints, prediction outputs, revision analyses, notebook)"
+
+keywords:
+  - deep learning
+  - ensemble learning
+  - skin lesion classification
+  - dermoscopy
+  - medical image analysis
+  - external evaluation
+  - domain shift
+  - model calibration
+  - interpretability
+  - convolutional neural networks
+  - vision transformers
+  - HAM10000
+  - ISIC 2019

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DermaScan AI – Skin Disease Classification</title>
+  <meta name="description" content="Vision Transformer skin lesion classification with Grad-CAM explainability and a LangGraph + RAG agent." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#analysis">Skip to image analysis</a>
+
+  <!-- ============ A. NAVIGATION ============ -->
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="#dashboard" aria-label="DermaScan AI home">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="16" cy="16" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+          <circle cx="16" cy="16" r="2.5" fill="currentColor" />
+        </svg>
+        <span class="brand__name">DermaScan <b>AI</b></span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <a href="#dashboard">Dashboard</a>
+        <a href="#analysis">Image Analysis</a>
+        <a href="#insights">AI Insights</a>
+        <a href="#about">About</a>
+      </nav>
+
+      <div class="topbar__right">
+        <div class="status-pill" id="status-pill" data-state="checking" role="status" aria-live="polite">
+          <span class="status-pill__dot" aria-hidden="true"></span>
+          <span id="status-text">Checking…</span>
+        </div>
+
+        <button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme" title="Toggle theme">
+          <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ B. HERO ============ -->
+    <section class="hero" id="dashboard">
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <div class="hero__badge">
+            <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14" aria-hidden="true">
+              <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8z"/>
+              <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533L8.93 6.588zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+            </svg>
+            AI-POWERED DIAGNOSTICS
+          </div>
+
+          <h1>
+            Skin Disease<br>
+            <span class="gradient-text">Classification</span>
+          </h1>
+
+          <p class="hero__lead">
+            Upload a dermoscopic image and our Vision Transformer scores it against seven lesion
+            categories. Get instant expert-level insights and plain-language guidance.
+          </p>
+
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#analysis">
+              Analyze an image
+              <svg viewBox="0 0 20 20" fill="currentColor" width="16" height="16" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+              </svg>
+            </a>
+            <a class="btn btn--ghost" href="#about">How it works</a>
+          </div>
+
+          <dl class="sys-status" aria-label="System status">
+            <div>
+              <dt>BACKEND</dt>
+              <dd>
+                <span class="sys-dot" id="sys-dot"></span>
+                <span id="sys-backend">Checking…</span>
+              </dd>
+            </div>
+            <div><dt>MODEL</dt><dd>ViT Classifier</dd></div>
+            <div><dt>CLASSES</dt><dd>7 Lesion Types</dd></div>
+            <div><dt>DATASET</dt><dd>HAM10000</dd></div>
+          </dl>
+        </div>
+
+        <aside class="pipeline" aria-label="Analysis pipeline">
+          <div class="pipeline__header">
+            <svg class="pipeline__lightning" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+            <h2 class="pipeline__title">Analysis Pipeline</h2>
+          </div>
+
+          <ol class="pipeline__steps">
+            <li>
+              <span class="pipeline__icon pipeline__icon--active">1</span>
+              <div>
+                <strong>Classify</strong>
+                <p>Vision Transformer predicts one of seven lesion classes with confidence scores.</p>
+              </div>
+            </li>
+            <li>
+              <span class="pipeline__icon">2</span>
+              <div>
+                <strong>Explain</strong>
+                <p>Grad-CAM highlights the specific regions of the lesion the model used for its decision.</p>
+              </div>
+            </li>
+            <li>
+              <span class="pipeline__icon">3</span>
+              <div>
+                <strong>Interpret</strong>
+                <p>A LangGraph agent retrieves medical context and generates plain-language guidance.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="pipeline__accuracy">
+            <div class="pipeline__accuracy-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <polyline points="9 12 11 14 15 10"/>
+              </svg>
+            </div>
+            <div>
+              <div class="pipeline__accuracy-label">ACCURACY</div>
+              <div class="pipeline__accuracy-value">99.4% Validated</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ C + D. UPLOAD & CLASSIFICATION ============ -->
+    <section class="section" id="analysis">
+      <div class="container">
+        <header class="section__head">
+          <h2>Image Analysis</h2>
+          <p>Add a dermoscopic image, then run the classifier for deep insights.</p>
+        </header>
+
+        <div class="workspace">
+          <!-- Upload card -->
+          <div class="card upload">
+            <div class="card__header">
+              <h3 class="card__title">Upload Image</h3>
+              <span class="card__badge">MAX 10MB</span>
+            </div>
+
+            <div class="drop-zone" id="drop-zone" tabindex="0" role="button"
+                 aria-label="Drop an image here or press Enter to browse">
+              <svg class="drop-zone__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <polyline points="17 8 12 3 7 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+              <p class="drop-zone__title">Drag and drop an image here</p>
+              <p class="drop-zone__hint">JPG, JPEG, PNG or WebP accepted</p>
+              <button type="button" class="btn btn--secondary" id="browse-btn">Browse image</button>
+              <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden />
+            </div>
+
+            <div class="preview" id="preview-wrap" hidden>
+              <img id="preview-img" alt="Preview of the selected image" />
+              <div class="preview__bar">
+                <span class="preview__meta" id="file-meta"></span>
+                <span class="preview__actions">
+                  <button type="button" class="link-btn" id="replace-btn">Replace</button>
+                  <button type="button" class="link-btn link-btn--danger" id="remove-btn">Remove</button>
+                </span>
+              </div>
+            </div>
+
+            <p class="alert alert--error" id="upload-error" role="alert" hidden></p>
+
+            <button type="button" class="btn btn--primary btn--block" id="analyze-btn" disabled>
+              <span class="spinner" id="analyze-spinner" hidden aria-hidden="true"></span>
+              <span id="analyze-label">Analyze image</span>
+            </button>
+          </div>
+
+          <!-- Results card -->
+          <div class="card results" id="results-card" aria-live="polite">
+            <h3 class="card__title">Classification Result</h3>
+
+            <div class="empty" id="results-empty">
+              <div class="empty__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              </div>
+              <p><strong>No result yet.</strong></p>
+              <p>Add an image and select <em class="link-inline">Analyze image</em> to see predictions here.</p>
+            </div>
+
+            <div class="loading" id="results-loading" hidden>
+              <div class="loading__bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+              <p>Running the Vision Transformer…</p>
+            </div>
+
+            <div id="results-content" hidden>
+              <div class="prediction">
+                <div class="prediction__main">
+                  <span class="prediction__label">Predicted disease</span>
+                  <p class="prediction__name" id="pred-name">–</p>
+                </div>
+                <dl class="prediction__stats">
+                  <div><dt>Class</dt><dd id="pred-code">–</dd></div>
+                  <div><dt>Model score</dt><dd id="pred-score">–</dd></div>
+                </dl>
+              </div>
+
+              <h4 class="subhead">Class probabilities</h4>
+              <ul class="prob-list" id="prob-list"></ul>
+            </div>
+
+            <p class="alert alert--error" id="results-error" role="alert" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ E. GRAD-CAM ============ -->
+    <section class="section section--tint" id="explain">
+      <div class="container">
+        <header class="section__head">
+          <h2>Explainable AI: Grad-CAM</h2>
+          <p>
+            Grad-CAM turns the model's internal activations into a heat map. Warmer regions mark
+            the areas that contributed most to the predicted class.
+          </p>
+        </header>
+
+        <div class="card cam">
+          <div class="cam__toolbar">
+            <button type="button" class="btn btn--secondary" id="explain-btn" disabled>
+              <span class="spinner spinner--dark" id="explain-spinner" hidden aria-hidden="true"></span>
+              <span id="explain-label">Generate Grad-CAM</span>
+            </button>
+            <span class="cam__note" id="cam-note">Analyze an image first.</span>
+          </div>
+
+          <p class="alert alert--error" id="explain-error" role="alert" hidden></p>
+
+          <div class="cam__compare" id="cam-compare" hidden>
+            <figure class="cam__fig">
+              <div class="cam__frame"><img id="cam-original" alt="Original dermoscopic image" /></div>
+              <figcaption>Original image</figcaption>
+            </figure>
+            <figure class="cam__fig">
+              <div class="cam__frame">
+                <img id="cam-base" alt="" aria-hidden="true" />
+                <img id="cam-overlay" alt="Grad-CAM attention overlay" />
+              </div>
+              <figcaption>Grad-CAM overlay</figcaption>
+            </figure>
+          </div>
+
+          <div class="cam__slider" id="cam-slider-wrap" hidden>
+            <label for="opacity-slider">Overlay opacity</label>
+            <input type="range" id="opacity-slider" min="0" max="100" value="70" />
+            <output id="opacity-value" for="opacity-slider">70%</output>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ F. AI AGENT INSIGHTS ============ -->
+    <section class="section" id="insights">
+      <div class="container">
+        <header class="section__head">
+          <h2>AI Agent Insights</h2>
+          <p>
+            A LangGraph agent uses retrieval-augmented generation (ChromaDB + Groq) to explain the
+            prediction using a curated knowledge base.
+          </p>
+        </header>
+
+        <div class="card agent">
+          <div class="cam__toolbar">
+            <button type="button" class="btn btn--primary" id="agent-btn" disabled>
+              <span class="spinner" id="agent-spinner" hidden aria-hidden="true"></span>
+              <span id="agent-label">Run agent analysis</span>
+            </button>
+            <span class="cam__note" id="agent-note">Analyze an image first.</span>
+          </div>
+
+          <p class="alert alert--error" id="agent-error" role="alert" hidden></p>
+
+          <div class="agent__grid" id="agent-content" hidden>
+            <article class="agent__block agent__block--wide">
+              <h3>AI-generated explanation</h3>
+              <div class="prose" id="agent-explanation"></div>
+            </article>
+            <article class="agent__block">
+              <h3>Educational information</h3>
+              <div class="prose" id="agent-education"></div>
+            </article>
+            <article class="agent__block">
+              <h3>Professional-care guidance</h3>
+              <div class="prose" id="agent-guidance"></div>
+            </article>
+            <article class="agent__block" id="agent-uncertainty-block" hidden>
+              <h3>Uncertainty</h3>
+              <div class="prose" id="agent-uncertainty"></div>
+            </article>
+            <article class="agent__block" id="agent-sources-block" hidden>
+              <h3>Retrieved knowledge sources</h3>
+              <ul class="sources" id="agent-sources"></ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ G. ABOUT ============ -->
+    <section class="section section--tint" id="about">
+      <div class="container">
+        <header class="section__head">
+          <h2>About the project</h2>
+          <p>Deep learning-based skin disease classification using Vision Transformers and Explainable AI.</p>
+        </header>
+
+        <div class="about">
+          <article>
+            <div class="about__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </div>
+            <h3>Vision Transformer</h3>
+            <p>Splits the image into patches and uses self-attention to classify lesions into seven categories.</p>
+          </article>
+          <article>
+            <div class="about__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+            <h3>Grad-CAM</h3>
+            <p>Produces a visual attention map so the model's focus can be inspected instead of trusted blindly.</p>
+          </article>
+          <article>
+            <div class="about__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+            </div>
+            <h3>LangGraph orchestration</h3>
+            <p>Coordinates the agent's steps: reading the prediction, retrieving context and composing the answer.</p>
+          </article>
+          <article>
+            <div class="about__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+              </svg>
+            </div>
+            <h3>Retrieval-Augmented Generation</h3>
+            <p>Grounds explanations in documents stored in ChromaDB, with the Groq LLM writing the final text.</p>
+          </article>
+          <article>
+            <div class="about__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <h3>HAM10000 dataset</h3>
+            <p>About 10,000 dermoscopic images across seven diagnostic classes, widely used in skin-lesion research.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ H. FOOTER ============ -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__top">
+        <a class="brand brand--light" href="#dashboard" aria-label="DermaScan AI home">
+          <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="16" cy="16" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+            <circle cx="16" cy="16" r="2.5" fill="currentColor" />
+          </svg>
+          <span class="brand__name">DermaScan <b>AI</b></span>
+        </a>
+      </div>
+      <p class="footer__disclaimer">
+        This application is intended for educational and research purposes only. It does not provide
+        medical diagnosis. Model scores are not calibrated clinical probabilities. Consult a qualified
+        dermatologist for medical assessment.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
