@@ -92,3 +92,9 @@ skin-lesion-classification-ensemble-ham10000/
 *.pth
 *.safetensors
 data/
+
+output/
+checkpoints/
+
+output/
+checkpoints/

@@ -57,11 +57,13 @@ class ViTGradCAM:
         self.activations = None
         self.gradients = None
 
-        self.target_layer = model.model.vit.encoder.layer[-1]
+        # The classifier reads only the CLS token, so patch gradients are zero
+        # at the last layer's output. Hook the input of its attention instead.
+        self.target_layer = model.model.vit.encoder.layer[-1].layernorm_before
         self.target_layer.register_forward_hook(self.save_activations)
 
     def save_activations(self, module, inputs, output):
-        self.activations = output[0]
+        self.activations = output
 
         if self.activations.requires_grad:
             self.activations.register_hook(self.save_gradients)

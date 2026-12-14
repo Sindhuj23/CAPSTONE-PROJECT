@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import io
 import sys
+import re
 import base64
 
 import json
@@ -27,30 +28,20 @@ from starlette.staticfiles import StaticFiles
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
-DEFAULT_CHECKPOINT = (
-    r"C:\Capstone_Review1\skin_lesion_models_outputs_v2.1"
-    r"\skin_lesion_models_outputs_v2.1\models\vit_ham10000_best_model.pth"
-)
-
-CHECKPOINT = Path(
-    os.environ.get("VIT_CHECKPOINT_PATH", DEFAULT_CHECKPOINT)
-)
-
-CONFIG_DIR = Path(
-    os.environ.get(
-        "VIT_CONFIG_DIR",
-        str(CHECKPOINT.parent / "vit_ham10000_finetuned")
-    )
-)
-
-
 # --------------------------------------------------
 # MODEL IMPORTS
 # --------------------------------------------------
 
 sys.path.insert(0, str(ROOT_DIR))
 
-from backend.gradcam import EfficientNetGradCAM
+from backend.gradcam import EfficientNetGradCAM, ViTGradCAM
+
+VIT_PATH = Path(
+    os.environ.get(
+        "VIT_CHECKPOINT_PATH",
+        str(ROOT_DIR / "checkpoints" / "vit_ham10000_best_model.pth"),
+    )
+)
 
 
 # --------------------------------------------------
@@ -172,6 +163,32 @@ model = None
 gradcam = None
 
 
+def load_vit():
+    """Load the trained HAM10000 ViT and switch to its preprocessing."""
+    global transform, CLASS_PERMUTATION
+
+    from src.models import LogitsOnly, build_archived_vit
+
+    state = torch.load(VIT_PATH, map_location=DEVICE, weights_only=True)
+    for wrapper in ("model", "state_dict"):
+        if isinstance(state.get(wrapper), dict):
+            state = state[wrapper]
+    state = {re.sub(r"^((module|model|net)\.)+", "", k): v for k, v in state.items()}
+
+    network = build_archived_vit(num_classes=7, config_dir=str(VIT_PATH.parent / "vit_ham10000_finetuned"))
+    network.load_state_dict(state, strict=True)
+
+    # This model was trained with a different image size and class order.
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.5] * 3, std=[0.5] * 3),
+    ])
+    CLASS_PERMUTATION = [6, 5, 0, 2, 3, 1, 4]
+
+    return LogitsOnly(network).to(DEVICE).eval()
+
+
 # --------------------------------------------------
 # LOAD MODEL ON STARTUP
 # --------------------------------------------------
@@ -180,6 +197,13 @@ gradcam = None
 def load_model():
     global model, gradcam
 
+    if VIT_PATH.is_file():
+        model = load_vit()
+        gradcam = ViTGradCAM(model)
+        print(f"Trained ViT loaded from {VIT_PATH} on {DEVICE}")
+        return
+
+    print(f"ViT file not found at {VIT_PATH}. Using EfficientNet-B0 instead.")
     print("Downloading EfficientNet-B0 weights from HuggingFace...")
     config_path = hf_hub_download(HF_REPO, "config.json")
     weights_path = hf_hub_download(HF_REPO, "model.safetensors")
@@ -210,7 +234,7 @@ def home():
 
     return {
         "message": "Skin Disease Classification API is running",
-        "model": "ViT-B/16",
+        "model": "ViT-B/16" if VIT_PATH.is_file() else "EfficientNet-B0",
         "classes": CLASSES,
         "endpoints": [
             "/predict",
@@ -339,6 +363,21 @@ async def predict(file: UploadFile = File(...)):
             "dermatologist for medical assessment."
         ),
     }
+
+
+# --------------------------------------------------
+# LESION PREVIEW (background removed, display only)
+# --------------------------------------------------
+
+@app.post("/segment")
+async def segment(file: UploadFile = File(...)):
+    from backend.segment import lesion_preview
+
+    image = await read_uploaded_image(file)
+    buffer = io.BytesIO()
+    lesion_preview(image).save(buffer, format="PNG")
+    encoded = base64.b64encode(buffer.getvalue()).decode("utf-8")
+    return {"image": f"data:image/png;base64,{encoded}"}
 
 
 # --------------------------------------------------

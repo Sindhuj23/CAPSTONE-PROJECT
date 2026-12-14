@@ -290,6 +290,8 @@ function removeFile() {
 /** Clear results, Grad-CAM and agent output (used when the image changes). */
 function resetOutputs() {
   state.predicted = false;
+  const lesion = document.getElementById("lesion-img");
+  if (lesion) lesion.hidden = true;
   hide(el.resultsContent);
   hide(el.resultsLoading);
   show(el.resultsEmpty);
@@ -644,6 +646,7 @@ async function runAnalysis() {
     console.log("[DermaScan] /predict response:", data);
     renderPrediction(mapPredictionResponse(data));
     state.predicted = true;
+    showLesionPreview();
     document.getElementById("results-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
     console.error(err);
@@ -655,6 +658,28 @@ async function runAnalysis() {
     setLoading(el.analyzeBtn, el.analyzeSpinner, el.analyzeLabel, false, "Analyze image", "Analyzing…");
     el.analyzeBtn.disabled = !state.file;
     updateFollowUpButtons();
+  }
+}
+
+/** Show the lesion with the background removed. The model still uses the original. */
+async function showLesionPreview() {
+  const file = state.file;
+  try {
+    const data = await postImage("/segment");
+    if (file !== state.file) return;
+    let img = document.getElementById("lesion-img");
+    if (!img) {
+      img = document.createElement("img");
+      img.id = "lesion-img";
+      img.alt = "Lesion with background removed (preview only)";
+      img.title = img.alt;
+      img.style.cssText = "display:block;max-width:100%;margin:12px auto 0";
+      el.previewWrap.appendChild(img);
+    }
+    img.src = data.image;
+    img.hidden = false;
+  } catch (err) {
+    console.warn("Lesion preview failed:", err);
   }
 }
 
